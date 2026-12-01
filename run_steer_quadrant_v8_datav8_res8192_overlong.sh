@@ -124,7 +124,7 @@ STEER_TOKEN_WEIGHT_MAX=${STEER_TOKEN_WEIGHT_MAX:-1.0}
 STEER_LINEAR=${STEER_LINEAR:-false}
 STEER_ENTROPY_CONTROL_MODE=${STEER_ENTROPY_CONTROL_MODE:-symmetric}
 STEER_QUADRANT_LOGGING=${STEER_QUADRANT_LOGGING:-true}
-STEER_RECOVERY_QUADRANTS=${STEER_RECOVERY_QUADRANTS:-'[1,2]'}
+STEER_RECOVERY_QUADRANTS=${STEER_RECOVERY_QUADRANTS:-'[1,2,3,4]'}
 STEER_RECOVERY_TOP_RATIO=${STEER_RECOVERY_TOP_RATIO:-0.20}
 STEER_RECOVERY_MIN_ENTROPY=${STEER_RECOVERY_MIN_ENTROPY:-0.5}
 STEER_RECOVERY_RATE=${STEER_RECOVERY_RATE:-0.25}
@@ -133,6 +133,8 @@ STEER_LOW_ENTROPY_WEIGHT_MIN=${STEER_LOW_ENTROPY_WEIGHT_MIN:-0.50}
 STEER_HIGH_ENTROPY_WEIGHT_MIN_BY_QUADRANT=${STEER_HIGH_ENTROPY_WEIGHT_MIN_BY_QUADRANT:-'[0.70,0.70,0.70,0.70]'}
 STEER_RECOVERY_RATE_BY_QUADRANT=${STEER_RECOVERY_RATE_BY_QUADRANT:-'[0.35,0.35,0.35,0.35]'}
 GRAD_CLIP=${GRAD_CLIP:-1.0}
+OVERLONG_ENABLE=${OVERLONG_ENABLE:-True}
+OVERLONG_BUFFER_LENGTH=${OVERLONG_BUFFER_LENGTH:-2048}
 
 ROLLOUT_TP=${ROLLOUT_TP:-2}
 ROLLOUT_GPU_MEM_UTIL=${ROLLOUT_GPU_MEM_UTIL:-0.7}
@@ -146,8 +148,8 @@ LOG_PATH=${LOG_PATH:-${SAVE_PATH}/qwen35_rl/log/steer_quadrant_v8/${EXPERIMENT_N
 echo "LOG_PATH resolved to: ${LOG_PATH}"
 
 TOTAL_EPOCHS=${TOTAL_EPOCHS:-1}
-SAVE_FREQ=${SAVE_FREQ:-6}
-VAL_FREQ=${VAL_FREQ:-6}
+SAVE_FREQ=${SAVE_FREQ:-5}
+VAL_FREQ=${VAL_FREQ:-5}
 
 MAX_MODEL_LEN=${MAX_MODEL_LEN:-12888}
 MAX_NUM_BATCHED_TOKENS=${MAX_NUM_BATCHED_TOKENS:-12888}
@@ -327,7 +329,12 @@ if [ "${NODE_RANK}" = "0" ]; then
                 actor_rollout_ref.rollout.enable_prefix_caching=False \
                 actor_rollout_ref.rollout.max_num_batched_tokens="$MAX_NUM_BATCHED_TOKENS" \
                 actor_rollout_ref.rollout.calculate_log_probs=true \
-                reward.reward_manager.name=naive \
+                reward.reward_manager.name=dapo \
+                ++reward.reward_kwargs.max_resp_len=${MAX_RESPONSE_LENGTH} \
+                ++reward.reward_kwargs.overlong_buffer_cfg.enable=${OVERLONG_ENABLE} \
+                ++reward.reward_kwargs.overlong_buffer_cfg.len=${OVERLONG_BUFFER_LENGTH} \
+                ++reward.reward_kwargs.overlong_buffer_cfg.penalty_factor=1.0 \
+                ++reward.reward_kwargs.overlong_buffer_cfg.log=True \
                 reward.num_workers=${REWARD_NUM_WORKERS} \
                 reward.custom_reward_function.path="${REWARD_FILE}" \
                 trainer.use_v1=True \

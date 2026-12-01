@@ -191,6 +191,12 @@ class SteerV4Metrics:
                     metrics[f"{prefix}_delta_mean"] = delta_sum / active_recovered
 
         if len(values) > 33:
+            active_recovered_by_quadrant = values[22:33:3]
+            total_active_recovered = sum(active_recovered_by_quadrant)
+            if total_active_recovered > 0:
+                for index, count in enumerate(active_recovered_by_quadrant, start=1):
+                    metrics[f"steer/q{index}_recovery_active_share"] = count / total_active_recovered
+
             for index in range(4):
                 offset = 33 + 4 * index
                 low_count, low_weight_sum, high_count, high_weight_sum = values[offset : offset + 4]
